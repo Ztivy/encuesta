@@ -1,13 +1,87 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
-generator client {
-  provider = "prisma-client"
-  output   = "../lib/generated/prisma"
-}
-
 datasource db {
   provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// prisma/schema.prisma
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now())
+  surveys   Survey[]
+  responses SurveyResponse[]
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model Survey {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  createdAt   DateTime @default(now())
+  published   Boolean  @default(false)
+  token       String   @unique @default(cuid()) // enlace único
+  creatorId   String
+  creator     User     @relation(fields: [creatorId], references: [id])
+  questions   Question[]
+  responses   SurveyResponse[]
+}
+
+model Question {
+  id        String       @id @default(cuid())
+  text      String
+  type      QuestionType
+  required  Boolean      @default(false)
+  order     Int
+  surveyId  String
+  survey    Survey       @relation(fields: [surveyId], references: [id])
+  options   Option[]
+  answers   Answer[]
+}
+
+enum QuestionType {
+  TEXT        // respuesta abierta
+  MULTIPLE    // opción múltiple
+  SINGLE      // una sola opción
+  SCALE       // escala 1-5
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  text       String
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+  answers    Answer[]
+}
+
+model SurveyResponse {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  surveyId  String
+  survey    Survey   @relation(fields: [surveyId], references: [id])
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  answers   Answer[]
+}
+
+model Answer {
+  id         String         @id @default(cuid())
+  questionId String
+  question   Question       @relation(fields: [questionId], references: [id])
+  responseId String
+  response   SurveyResponse @relation(fields: [responseId], references: [id])
+  optionId   String?        // para preguntas de opción
+  option     Option?        @relation(fields: [optionId], references: [id])
+  textValue  String?        // para preguntas abiertas
+  scaleValue Int?           // para escala
 }
